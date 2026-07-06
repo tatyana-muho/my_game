@@ -47,7 +47,7 @@ void MainWindow::setupMenu()
 
     QPushButton* btn1 = new QPushButton("🌿 Уровень 1 (5x5) - 30 сек");
     QPushButton* btn2 = new QPushButton("🌳 Уровень 2 (7x7) - 60 сек");
-    QPushButton* btn3 = new QPushButton("🌲 Уровень 3 (10x10) - 120 сек");
+    QPushButton* btn3 = new QPushButton("🌲 Уровень 3 (9x9) - 120 сек");
 
     btn1->setFixedHeight(50);
     btn2->setFixedHeight(50);

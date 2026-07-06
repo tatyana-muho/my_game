@@ -25,10 +25,12 @@ signals:
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private slots:
     void updateTimer();
-    void animateJump();  // <--- ДОБАВЬТЕ ЭТО
+    void animateJump();
+    void delayedStart();  // <--- ДОБАВЛЕНО
 
 private:
     Maze maze;
@@ -42,12 +44,16 @@ private:
     int timeLeft;
     int maxTime;
     bool gameActive;
+    bool firstStart;      // <--- ДОБАВЛЕНО
+    int currentLevel;     // <--- ДОБАВЛЕНО
     int cellSize;
+    int offsetX;
+    int offsetY;
 
     QTimer* timer;
-    QTimer* jumpTimer;  // <--- ДОБАВЬТЕ ЭТО
-    int jumpCount;      // <--- ДОБАВЬТЕ ЭТО
-    QPointF originalPos; // <--- ДОБАВЬТЕ ЭТО
+    QTimer* jumpTimer;
+    int jumpCount;
+    QPointF originalPos;
 
     void drawMaze();
     void placeRabbitAndWolf();

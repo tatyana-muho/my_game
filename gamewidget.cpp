@@ -27,6 +27,7 @@ GameWidget::GameWidget(QWidget *parent)
     wolf = nullptr;
     gameActive = false;
     jumpCount = 0;
+    firstStart = true;  // <--- ДОБАВЛЕНО
 }
 
 GameWidget::~GameWidget()
@@ -40,21 +41,47 @@ void GameWidget::startNewGame(int level)
     scene.clear();
     rabbit = nullptr;
     wolf = nullptr;
-    gameActive = true;
+    gameActive = false;  // <--- ИЗМЕНЕНО: было true, стало false
     jumpCount = 0;
 
     int rows, cols;
     switch (level) {
     case 1: rows = 5; cols = 5; maxTime = 30; break;
     case 2: rows = 7; cols = 7; maxTime = 60; break;
-    case 3: rows = 10; cols = 10; maxTime = 120; break;
+    case 3: rows = 9; cols = 9; maxTime = 120; break;
     default: rows = 5; cols = 5; maxTime = 30;
     }
 
     maze = Maze(rows, cols);
     maze.generateMaze();
 
-    cellSize = qMin(width(), height()) / qMax(rows, cols);
+    // Сохраняем уровень для перерисовки
+    currentLevel = level;  // <--- ДОБАВЛЕНО
+
+    // Если это первый запуск — даем время на отрисовку
+    if (firstStart) {  // <--- ДОБАВЛЕНО
+        firstStart = false;
+        QTimer::singleShot(10, this, &GameWidget::delayedStart);
+    } else {
+        delayedStart();  // <--- ИЗМЕНЕНО: выносим логику в отдельную функцию
+    }
+}
+
+// НОВАЯ ФУНКЦИЯ <--- ДОБАВЛЕНО ПОЛНОСТЬЮ
+void GameWidget::delayedStart()
+{
+    int rows = maze.getRows();
+    int cols = maze.getCols();
+
+    // Берем реальные размеры виджета
+    int w = width();
+    int h = height();
+
+    // Подстраховка
+    if (w < 10) w = 600;
+    if (h < 10) h = 600;
+
+    cellSize = qMin(w, h) / qMax(rows, cols);
     cellSize = qMin(cellSize, 50);
 
     drawMaze();
@@ -62,6 +89,7 @@ void GameWidget::startNewGame(int level)
 
     timeLeft = maxTime;
     emit timeUpdated(timeLeft);
+    gameActive = true;
     timer->start(1000);
 }
 
@@ -72,8 +100,8 @@ void GameWidget::drawMaze()
 
     int totalWidth = cols * cellSize;
     int totalHeight = rows * cellSize;
-    int offsetX = (width() - totalWidth) / 2;
-    int offsetY = (height() - totalHeight) / 2;
+    offsetX = (width() - totalWidth) / 2;
+    offsetY = (height() - totalHeight) / 2;
 
     for (int i = 0; i < rows; ++i) {
         for (int j = 0; j < cols; ++j) {
@@ -143,8 +171,8 @@ void GameWidget::placeRabbitAndWolf()
     int cols = maze.getCols();
     int totalWidth = cols * cellSize;
     int totalHeight = rows * cellSize;
-    int offsetX = (width() - totalWidth) / 2;
-    int offsetY = (height() - totalHeight) / 2;
+    offsetX = (width() - totalWidth) / 2;
+    offsetY = (height() - totalHeight) / 2;
 
     rabbit = new QGraphicsPixmapItem(rabbitPix);
     rabbit->setPos(offsetX + start.y() * cellSize + 5,
@@ -167,8 +195,8 @@ void GameWidget::mousePressEvent(QMouseEvent *event)
     int cols = maze.getCols();
     int totalWidth = cols * cellSize;
     int totalHeight = rows * cellSize;
-    int offsetX = (width() - totalWidth) / 2;
-    int offsetY = (height() - totalHeight) / 2;
+    offsetX = (width() - totalWidth) / 2;
+    offsetY = (height() - totalHeight) / 2;
 
     int col = (scenePos.x() - offsetX) / cellSize;
     int row = (scenePos.y() - offsetY) / cellSize;
@@ -186,8 +214,8 @@ void GameWidget::moveRabbitTo(int row, int col)
     int cols = maze.getCols();
     int totalWidth = cols * cellSize;
     int totalHeight = rows * cellSize;
-    int offsetX = (width() - totalWidth) / 2;
-    int offsetY = (height() - totalHeight) / 2;
+    offsetX = (width() - totalWidth) / 2;
+    offsetY = (height() - totalHeight) / 2;
 
     // Просто перемещаем зайца на новую позицию
     rabbit->setPos(offsetX + col * cellSize + 5,
@@ -277,4 +305,28 @@ void GameWidget::stopGame()
     gameActive = false;
     timer->stop();
     jumpTimer->stop();
+}
+
+void GameWidget::resizeEvent(QResizeEvent *event)
+{
+    Q_UNUSED(event);
+
+    // Если игра активна и лабиринт создан — перерисовываем
+    if (gameActive && maze.getRows() > 0) {
+        int rows = maze.getRows();
+        int cols = maze.getCols();
+
+        // Пересчитываем размер клетки
+        cellSize = qMin(width(), height()) / qMax(rows, cols);
+        cellSize = qMin(cellSize, 50);
+
+        // Перерисовываем сцену
+        scene.clear();
+        drawMaze();
+        placeRabbitAndWolf();
+
+        // Восстанавливаем позицию зайца
+        rabbit->setPos(offsetX + rabbitPos.y() * cellSize + 5,
+                       offsetY + rabbitPos.x() * cellSize + 5);
+    }
 }
