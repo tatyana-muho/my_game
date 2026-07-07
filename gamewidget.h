@@ -49,6 +49,7 @@ private:
     int cellSize;
     int offsetX;
     int offsetY;
+    QGraphicsRectItem* finishCell;
 
     QTimer* timer;
     QTimer* jumpTimer;
@@ -56,6 +57,7 @@ private:
     QPointF originalPos;
 
     void drawMaze();
+    void placeRabbitOnly();
     void placeRabbitAndWolf();
     void moveRabbitTo(int row, int col);
     void animateWin();

@@ -17,3 +17,12 @@ HEADERS += \
 
 FORMS += \
     mainwindow.ui
+
+DISTFILES += \
+    images/rabbit.png \
+    images/wolf.png
+
+RESOURCES += \
+    resources.qrc
+
+CONFIG += resources_big
