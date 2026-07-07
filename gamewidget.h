@@ -22,7 +22,7 @@ signals:
     void gameWon();
     void gameLost();
     void timeUpdated(int seconds);
-    void gameWonWithTime(int time);    // <--- ДОБАВЛЕНО
+    void gameWonWithTime(int time);
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;
@@ -32,6 +32,7 @@ private slots:
     void updateTimer();
     void animateJump();
     void delayedStart();
+    void animateMove();
 
 private:
     Maze maze;
@@ -45,8 +46,8 @@ private:
     int timeLeft;
     int maxTime;
     bool gameActive;
-    bool firstStart;      // <--- ДОБАВЛЕНО
-    int currentLevel;     // <--- ДОБАВЛЕНО
+    bool firstStart;
+    int currentLevel;
     int cellSize;
     int offsetX;
     int offsetY;
@@ -54,12 +55,18 @@ private:
 
     QTimer* timer;
     QTimer* jumpTimer;
+    QTimer* moveTimer;
     int jumpCount;
     QPointF originalPos;
 
+    // Переменные для анимации движения
+    QPointF startPos;
+    QPointF endPos;
+    int moveStep;
+    QPoint targetMovePos;
+
     void drawMaze();
     void placeRabbitOnly();
-    void placeRabbitAndWolf();
     void moveRabbitTo(int row, int col);
     void animateWin();
     void animateLose();

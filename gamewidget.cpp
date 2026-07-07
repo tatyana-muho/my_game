@@ -24,17 +24,23 @@ GameWidget::GameWidget(QWidget *parent)
     jumpTimer = new QTimer(this);
     connect(jumpTimer, &QTimer::timeout, this, &GameWidget::animateJump);
 
+    moveTimer = new QTimer(this);
+    connect(moveTimer, &QTimer::timeout, this, &GameWidget::animateMove);
+
     rabbit = nullptr;
     wolf = nullptr;
     gameActive = false;
     jumpCount = 0;
     firstStart = true;
+    moveStep = 0;
+    finishCell = nullptr;
 }
 
 GameWidget::~GameWidget()
 {
     delete timer;
     delete jumpTimer;
+    delete moveTimer;
 }
 
 void GameWidget::startNewGame(int level)
@@ -44,6 +50,7 @@ void GameWidget::startNewGame(int level)
     wolf = nullptr;
     gameActive = false;
     jumpCount = 0;
+    finishCell = nullptr;
 
     int rows, cols;
     switch (level) {
@@ -80,7 +87,6 @@ void GameWidget::delayedStart()
     cellSize = qMin(w, h) / qMax(rows, cols);
     cellSize = qMin(cellSize, 50);
 
-    finishCell = nullptr;  // <--- ДОБАВЛЕНО
     drawMaze();
     placeRabbitOnly();
 
@@ -120,7 +126,6 @@ void GameWidget::drawMaze()
         }
     }
 
-    // Сохраняем клетку финиша и подсвечиваем её зелёным
     QPoint finish = maze.getFinish();
     finishCell = cells[finish.x()][finish.y()];
     finishCell->setBrush(QBrush(QColor(144, 238, 144)));
@@ -132,12 +137,10 @@ void GameWidget::placeRabbitOnly()
 
     QPixmap rabbitPix;
 
-    // Загружаем картинку зайца
     QString appPath = QCoreApplication::applicationDirPath();
     QString rabbitPath = appPath + "/images/rabbit.png";
     rabbitPix.load(rabbitPath);
 
-    // Если картинка не загрузилась - рисуем кружочек
     if (rabbitPix.isNull()) {
         qDebug() << "Не удалось загрузить картинку зайца по пути:" << rabbitPath;
         rabbitPix = QPixmap(cellSize - 10, cellSize - 10);
@@ -157,7 +160,6 @@ void GameWidget::placeRabbitOnly()
     offsetX = (width() - totalWidth) / 2;
     offsetY = (height() - totalHeight) / 2;
 
-    // Создаём зайца
     rabbit = new QGraphicsPixmapItem(rabbitPix);
     rabbit->setPos(offsetX + start.y() * cellSize + 5,
                    offsetY + start.x() * cellSize + 5);
@@ -165,7 +167,6 @@ void GameWidget::placeRabbitOnly()
     scene.addItem(rabbit);
     rabbitPos = start;
 
-    // Волка пока нет
     wolf = nullptr;
 }
 
@@ -193,6 +194,8 @@ void GameWidget::mousePressEvent(QMouseEvent *event)
 
 void GameWidget::moveRabbitTo(int row, int col)
 {
+    targetMovePos = QPoint(row, col);
+
     int rows = maze.getRows();
     int cols = maze.getCols();
     int totalWidth = cols * cellSize;
@@ -200,22 +203,38 @@ void GameWidget::moveRabbitTo(int row, int col)
     offsetX = (width() - totalWidth) / 2;
     offsetY = (height() - totalHeight) / 2;
 
-    rabbit->setPos(offsetX + col * cellSize + 5,
-                   offsetY + row * cellSize + 5);
+    startPos = rabbit->pos();
+    endPos = QPointF(offsetX + col * cellSize + 5,
+                     offsetY + row * cellSize + 5);
 
-    rabbitPos = QPoint(row, col);
+    moveStep = 0;
+    moveTimer->start(20);
+}
 
-    if (rabbitPos == maze.getFinish()) {
-        // Делаем клетку финиша белой
-        if (finishCell) {
-            finishCell->setBrush(QBrush(QColor(240, 240, 240)));
+void GameWidget::animateMove()
+{
+    moveStep++;
+    if (moveStep >= 10) {
+        moveTimer->stop();
+        rabbit->setPos(endPos);
+        rabbitPos = targetMovePos;
+
+        if (rabbitPos == maze.getFinish()) {
+            if (finishCell) {
+                finishCell->setBrush(QBrush(QColor(240, 240, 240)));
+            }
+            gameActive = false;
+            timer->stop();
+            animateWin();
+            emit gameWon();
+            emit gameWonWithTime(maxTime - timeLeft);
         }
-
-        gameActive = false;
-        timer->stop();
-        animateWin();
-        emit gameWon();
+        return;
     }
+
+    float t = moveStep / 10.0f;
+    QPointF currentPos = startPos + (endPos - startPos) * t;
+    rabbit->setPos(currentPos);
 }
 
 void GameWidget::updateTimer()
@@ -226,7 +245,7 @@ void GameWidget::updateTimer()
     if (timeLeft <= 0) {
         gameActive = false;
         timer->stop();
-        animateLose();  // Волк появляется здесь!
+        animateLose();
         emit gameLost();
     }
 }
@@ -238,9 +257,6 @@ void GameWidget::animateWin()
     jumpCount = 0;
     originalPos = rabbit->pos();
     jumpTimer->start(100);
-
-    // Отправляем сигнал о победе с временем
-    emit gameWonWithTime(maxTime - timeLeft);  // <--- ДОБАВЛЕНО
 }
 
 void GameWidget::animateJump()
@@ -263,7 +279,6 @@ void GameWidget::animateLose()
 {
     showMessage("😱 ВОЛК ДОГНАЛ ЗАЙЦА! 😱", Qt::red);
 
-    // Загружаем картинку волка
     QPixmap wolfPix;
     QString appPath = QCoreApplication::applicationDirPath();
     QString wolfPath = appPath + "/images/wolf.png";
@@ -281,35 +296,28 @@ void GameWidget::animateLose()
     wolfPix = wolfPix.scaled(cellSize - 10, cellSize - 10,
                              Qt::KeepAspectRatio, Qt::SmoothTransformation);
 
-    // Находим соседнюю клетку для волка (рядом с зайцем)
     int wolfRow = rabbitPos.x();
     int wolfCol = rabbitPos.y();
 
-    // Проверяем соседние клетки (вверх, вниз, влево, вправо)
     bool found = false;
 
-    // Вверх
     if (wolfRow > 0 && maze.isPath(wolfRow - 1, wolfCol)) {
         wolfRow--;
         found = true;
     }
-    // Вниз
     else if (wolfRow < maze.getRows() - 1 && maze.isPath(wolfRow + 1, wolfCol)) {
         wolfRow++;
         found = true;
     }
-    // Влево
     else if (wolfCol > 0 && maze.isPath(wolfRow, wolfCol - 1)) {
         wolfCol--;
         found = true;
     }
-    // Вправо
     else if (wolfCol < maze.getCols() - 1 && maze.isPath(wolfRow, wolfCol + 1)) {
         wolfCol++;
         found = true;
     }
 
-    // Если не нашли соседнюю клетку (заяц в тупике), ставим волка на старт
     if (!found) {
         QPoint start = maze.getStart();
         wolfRow = start.x();
@@ -323,14 +331,12 @@ void GameWidget::animateLose()
     offsetX = (width() - totalWidth) / 2;
     offsetY = (height() - totalHeight) / 2;
 
-    // Создаём волка
     wolf = new QGraphicsPixmapItem(wolfPix);
     wolf->setPos(offsetX + wolfCol * cellSize + 5,
                  offsetY + wolfRow * cellSize + 5);
     wolf->setZValue(10);
     scene.addItem(wolf);
 
-    // Анимация: волк бежит к зайцу
     QPointF wolfStartPos = wolf->pos();
     QPointF rabbitPos = rabbit->pos();
 
@@ -360,6 +366,7 @@ void GameWidget::stopGame()
     gameActive = false;
     timer->stop();
     jumpTimer->stop();
+    moveTimer->stop();
 }
 
 void GameWidget::resizeEvent(QResizeEvent *event)
@@ -373,7 +380,7 @@ void GameWidget::resizeEvent(QResizeEvent *event)
         cellSize = qMin(width(), height()) / qMax(rows, cols);
         cellSize = qMin(cellSize, 50);
 
-        finishCell = nullptr;  // <--- ДОБАВЛЕНО
+        finishCell = nullptr;
         scene.clear();
         drawMaze();
         placeRabbitOnly();
