@@ -6,6 +6,7 @@
 #include <QPushButton>
 #include <QLabel>
 #include "gamewidget.h"
+#include "recordsmanager.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -27,6 +28,7 @@ private slots:
     void onGameWon();
     void onGameLost();
     void updateTimerDisplay(int seconds);
+    void onGameWonWithTime(int time);
 
 private:
     Ui::MainWindow *ui;
@@ -35,6 +37,8 @@ private:
     GameWidget* gameWidget;
     QLabel* timerLabel;
     QLabel* levelLabel;
+    RecordsManager recordsManager;
+    QLabel* recordLabel;
 
     void setupMenu();
     void setupGameUI();

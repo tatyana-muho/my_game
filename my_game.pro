@@ -8,12 +8,14 @@ SOURCES += \
     main.cpp \
     mainwindow.cpp \
     gamewidget.cpp \
-    maze.cpp
+    maze.cpp \
+    recordsmanager.cpp
 
 HEADERS += \
     mainwindow.h \
     gamewidget.h \
-    maze.h
+    maze.h \
+    recordsmanager.h
 
 FORMS += \
     mainwindow.ui

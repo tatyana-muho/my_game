@@ -22,6 +22,7 @@ signals:
     void gameWon();
     void gameLost();
     void timeUpdated(int seconds);
+    void gameWonWithTime(int time);    // <--- ДОБАВЛЕНО
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;
@@ -30,7 +31,7 @@ protected:
 private slots:
     void updateTimer();
     void animateJump();
-    void delayedStart();  // <--- ДОБАВЛЕНО
+    void delayedStart();
 
 private:
     Maze maze;

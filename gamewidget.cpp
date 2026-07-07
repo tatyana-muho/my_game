@@ -238,6 +238,9 @@ void GameWidget::animateWin()
     jumpCount = 0;
     originalPos = rabbit->pos();
     jumpTimer->start(100);
+
+    // Отправляем сигнал о победе с временем
+    emit gameWonWithTime(maxTime - timeLeft);  // <--- ДОБАВЛЕНО
 }
 
 void GameWidget::animateJump()

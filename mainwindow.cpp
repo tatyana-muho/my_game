@@ -76,18 +76,21 @@ void MainWindow::setupGameUI()
 {
     gameWidget = new GameWidget(this);
 
-    // Создаем верхнюю панель с информацией
     QWidget* gameContainer = new QWidget();
     QVBoxLayout* mainLayout = new QVBoxLayout(gameContainer);
 
     QHBoxLayout* infoLayout = new QHBoxLayout();
     levelLabel = new QLabel("Уровень: 1");
     timerLabel = new QLabel("⏱️ 30");
+
+    // Отображение рекорда
+    recordLabel = new QLabel("🏆 Рекорд: --");  // <--- ДОБАВЛЕНО
     QFont infoFont = timerLabel->font();
-    infoFont.setPointSize(16);
+    infoFont.setPointSize(14);
     infoFont.setBold(true);
     levelLabel->setFont(infoFont);
     timerLabel->setFont(infoFont);
+    recordLabel->setFont(infoFont);  // <--- ДОБАВЛЕНО
 
     QPushButton* btnMenu = new QPushButton("🏠 Меню");
     connect(btnMenu, &QPushButton::clicked, [this]() {
@@ -98,6 +101,8 @@ void MainWindow::setupGameUI()
     infoLayout->addWidget(levelLabel);
     infoLayout->addStretch();
     infoLayout->addWidget(timerLabel);
+    infoLayout->addStretch();
+    infoLayout->addWidget(recordLabel);  // <--- ДОБАВЛЕНО
     infoLayout->addStretch();
     infoLayout->addWidget(btnMenu);
 
@@ -116,6 +121,7 @@ void MainWindow::setupGameUI()
     connect(gameWidget, &GameWidget::gameWon, this, &MainWindow::onGameWon);
     connect(gameWidget, &GameWidget::gameLost, this, &MainWindow::onGameLost);
     connect(gameWidget, &GameWidget::timeUpdated, this, &MainWindow::updateTimerDisplay);
+    connect(gameWidget, &GameWidget::gameWonWithTime, this, &MainWindow::onGameWonWithTime);
 }
 
 void MainWindow::startLevel1() { startGame(1); }
@@ -126,6 +132,15 @@ void MainWindow::startGame(int level)
 {
     stackedWidget->setCurrentIndex(1);
     levelLabel->setText(QString("Уровень: %1").arg(level));
+
+    // Показываем рекорд для этого уровня
+    int record = recordsManager.getRecord(level);
+    if (record > 0) {
+        recordLabel->setText(QString("🏆 Рекорд: %1 сек").arg(record));
+    } else {
+        recordLabel->setText("🏆 Рекорд: --");
+    }
+
     gameWidget->startNewGame(level);
 }
 
@@ -133,6 +148,15 @@ void MainWindow::onGameWon()
 {
     QMessageBox::information(this, "Победа!",
                              "🎉 Поздравляем!\nЗаяц успешно сбежал от волка!");
+}
+
+void MainWindow::onGameWonWithTime(int time)
+{
+    int level = levelLabel->text().split(" ")[1].toInt();
+    recordsManager.updateRecord(level, time);
+
+    int record = recordsManager.getRecord(level);
+    recordLabel->setText(QString("🏆 Рекорд: %1 сек").arg(record));
 }
 
 void MainWindow::onGameLost()
