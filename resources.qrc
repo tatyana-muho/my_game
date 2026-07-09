@@ -3,4 +3,12 @@
         <file>images/rabbit.png</file>
         <file>images/wolf.png</file>
     </qresource>
+    <qresource prefix="/sounds">
+        <file>sounds/level1_music.wav</file>
+        <file>sounds/level2_music.wav</file>
+        <file>sounds/level3_music.wav</file>
+        <file>sounds/lose_sound.wav</file>
+        <file>sounds/menu_music.wav</file>
+        <file>sounds/win_sound.wav</file>
+    </qresource>
 </RCC>

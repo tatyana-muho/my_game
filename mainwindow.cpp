@@ -5,6 +5,7 @@
 #include <QPushButton>
 #include <QLabel>
 #include <QMessageBox>
+#include "soundmanager.h"   // <--- ДОБАВЬТЕ
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -21,7 +22,6 @@ MainWindow::MainWindow(QWidget *parent)
     setupMenu();
     setupGameUI();
 
-    // Показываем меню
     stackedWidget->setCurrentWidget(menuWidget);
 }
 
@@ -46,8 +46,8 @@ void MainWindow::setupMenu()
     layout->addSpacing(50);
 
     QPushButton* btn1 = new QPushButton("🌿 Уровень 1 (5x5) - 15 сек");
-    QPushButton* btn2 = new QPushButton("🌳 Уровень 2 (7x7) - 30 сек");
-    QPushButton* btn3 = new QPushButton("🌲 Уровень 3 (9x9) - 60 сек");
+    QPushButton* btn2 = new QPushButton("🌳 Уровень 2 (7x7) - 25 сек");
+    QPushButton* btn3 = new QPushButton("🌲 Уровень 3 (9x9) - 45 сек");
 
     btn1->setFixedHeight(50);
     btn2->setFixedHeight(50);
@@ -70,6 +70,10 @@ void MainWindow::setupMenu()
     layout->setAlignment(Qt::AlignCenter);
     menuWidget->setLayout(layout);
     stackedWidget->addWidget(menuWidget);
+
+    // ===== МУЗЫКА МЕНЮ =====
+    SoundManager::getInstance().stopAll();
+    SoundManager::getInstance().playMenuMusic();
 }
 
 void MainWindow::setupGameUI()
@@ -82,34 +86,36 @@ void MainWindow::setupGameUI()
     QHBoxLayout* infoLayout = new QHBoxLayout();
     levelLabel = new QLabel("Уровень: 1");
     timerLabel = new QLabel("⏱️ 30");
+    recordLabel = new QLabel("🏆 Рекорд: --");
 
-    // Отображение рекорда
-    recordLabel = new QLabel("🏆 Рекорд: --");  // <--- ДОБАВЛЕНО
     QFont infoFont = timerLabel->font();
     infoFont.setPointSize(14);
     infoFont.setBold(true);
     levelLabel->setFont(infoFont);
     timerLabel->setFont(infoFont);
-    recordLabel->setFont(infoFont);  // <--- ДОБАВЛЕНО
+    recordLabel->setFont(infoFont);
 
     QPushButton* btnMenu = new QPushButton("🏠 Меню");
     connect(btnMenu, &QPushButton::clicked, [this]() {
         gameWidget->stopGame();
         stackedWidget->setCurrentWidget(menuWidget);
+
+        // ===== ВОЗВРАТ К МУЗЫКЕ МЕНЮ =====
+        SoundManager::getInstance().stopAll();
+        SoundManager::getInstance().playMenuMusic();
     });
 
     infoLayout->addWidget(levelLabel);
     infoLayout->addStretch();
     infoLayout->addWidget(timerLabel);
     infoLayout->addStretch();
-    infoLayout->addWidget(recordLabel);  // <--- ДОБАВЛЕНО
+    infoLayout->addWidget(recordLabel);
     infoLayout->addStretch();
     infoLayout->addWidget(btnMenu);
 
     mainLayout->addLayout(infoLayout);
     mainLayout->addWidget(gameWidget);
 
-    // Подсказка
     QLabel* hint = new QLabel("💡 Кликайте на соседние клетки, чтобы заяц двигался к выходу!");
     hint->setAlignment(Qt::AlignCenter);
     mainLayout->addWidget(hint);
@@ -117,7 +123,6 @@ void MainWindow::setupGameUI()
     gameContainer->setLayout(mainLayout);
     stackedWidget->addWidget(gameContainer);
 
-    // Подключаем сигналы игры
     connect(gameWidget, &GameWidget::gameWon, this, &MainWindow::onGameWon);
     connect(gameWidget, &GameWidget::gameLost, this, &MainWindow::onGameLost);
     connect(gameWidget, &GameWidget::timeUpdated, this, &MainWindow::updateTimerDisplay);
@@ -133,7 +138,10 @@ void MainWindow::startGame(int level)
     stackedWidget->setCurrentIndex(1);
     levelLabel->setText(QString("Уровень: %1").arg(level));
 
-    // Показываем рекорд для этого уровня
+    // ===== МУЗЫКА УРОВНЯ =====
+    SoundManager::getInstance().stopAll();
+    SoundManager::getInstance().playLevelMusic(level);
+
     int record = recordsManager.getRecord(level);
     if (record > 0) {
         recordLabel->setText(QString("🏆 Рекорд: %1 сек").arg(record));
@@ -146,8 +154,22 @@ void MainWindow::startGame(int level)
 
 void MainWindow::onGameWon()
 {
+    // ===== ЗВУК ПОБЕДЫ =====
+    SoundManager::getInstance().stopAll();
+    SoundManager::getInstance().playWinSound();
+
     QMessageBox::information(this, "Победа!",
                              "🎉 Поздравляем!\nЗаяц успешно сбежал от волка!");
+}
+
+void MainWindow::onGameLost()
+{
+    // ===== ЗВУК ПОРАЖЕНИЯ =====
+    SoundManager::getInstance().stopAll();
+    SoundManager::getInstance().playLoseSound();
+
+    QMessageBox::warning(this, "Поражение!",
+                         "😱 Волк догнал зайца!\nПопробуйте еще раз!");
 }
 
 void MainWindow::onGameWonWithTime(int time)
@@ -157,12 +179,6 @@ void MainWindow::onGameWonWithTime(int time)
 
     int record = recordsManager.getRecord(level);
     recordLabel->setText(QString("🏆 Рекорд: %1 сек").arg(record));
-}
-
-void MainWindow::onGameLost()
-{
-    QMessageBox::warning(this, "Поражение!",
-                         "😱 Волк догнал зайца!\nПопробуйте еще раз!");
 }
 
 void MainWindow::updateTimerDisplay(int seconds)

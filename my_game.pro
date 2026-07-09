@@ -1,3 +1,4 @@
+QT       += core gui widgets multimedia
 QT       += core gui widgets
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
@@ -9,13 +10,15 @@ SOURCES += \
     mainwindow.cpp \
     gamewidget.cpp \
     maze.cpp \
-    recordsmanager.cpp
+    recordsmanager.cpp \
+    soundmanager.cpp
 
 HEADERS += \
     mainwindow.h \
     gamewidget.h \
     maze.h \
-    recordsmanager.h
+    recordsmanager.h \
+    soundmanager.h
 
 FORMS += \
     mainwindow.ui

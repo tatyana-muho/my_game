@@ -55,8 +55,8 @@ void GameWidget::startNewGame(int level)
     int rows, cols;
     switch (level) {
     case 1: rows = 5; cols = 5; maxTime = 15; break;
-    case 2: rows = 7; cols = 7; maxTime = 30; break;
-    case 3: rows = 9; cols = 9; maxTime = 60; break;
+    case 2: rows = 7; cols = 7; maxTime = 25; break;
+    case 3: rows = 9; cols = 9; maxTime = 45; break;
     default: rows = 5; cols = 5; maxTime = 15;
     }
 
