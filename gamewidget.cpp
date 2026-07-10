@@ -8,6 +8,9 @@
 #include <QTimer>
 #include <QDebug>
 #include <QCoreApplication>
+#include <QPropertyAnimation>
+#include <QEasingCurve>
+#include <QAbstractAnimation>
 
 GameWidget::GameWidget(QWidget *parent)
     : QGraphicsView(parent)
@@ -34,6 +37,7 @@ GameWidget::GameWidget(QWidget *parent)
     firstStart = true;
     moveStep = 0;
     finishCell = nullptr;
+    paused = false;
 }
 
 GameWidget::~GameWidget()
@@ -172,7 +176,7 @@ void GameWidget::placeRabbitOnly()
 
 void GameWidget::mousePressEvent(QMouseEvent *event)
 {
-    if (!gameActive) return;
+    if (!gameActive || paused) return;
 
     QPointF scenePos = mapToScene(event->pos());
     int rows = maze.getRows();
@@ -194,6 +198,8 @@ void GameWidget::mousePressEvent(QMouseEvent *event)
 
 void GameWidget::moveRabbitTo(int row, int col)
 {
+    if (!gameActive || paused) return;
+
     targetMovePos = QPoint(row, col);
 
     int rows = maze.getRows();
@@ -252,7 +258,8 @@ void GameWidget::updateTimer()
 
 void GameWidget::animateWin()
 {
-    showMessage("🎉 ПОБЕДА! 🎉\nЗаяц спасся!", Qt::green);
+    clearMessage();
+    showMessage("🎉 ПОБЕДА! 🎉", QColor(255, 215, 0));
 
     jumpCount = 0;
     originalPos = rabbit->pos();
@@ -277,7 +284,8 @@ void GameWidget::animateJump()
 
 void GameWidget::animateLose()
 {
-    showMessage("😱 ВОЛК ДОГНАЛ ЗАЙЦА! 😱", Qt::red);
+    clearMessage();
+    showMessage("😱 ПОРАЖЕНИЕ! 😱", QColor(255, 80, 80));
 
     QPixmap wolfPix;
     QString appPath = QCoreApplication::applicationDirPath();
@@ -351,14 +359,36 @@ void GameWidget::animateLose()
 
 void GameWidget::showMessage(const QString& text, const QColor& color)
 {
+    clearMessage();  // Сначала удаляем старые сообщения
+
+    // Полупрозрачный фон
+    QGraphicsRectItem* background = new QGraphicsRectItem();
+    background->setRect(width()/2 - 250, height()/2 - 80, 500, 160);
+    background->setBrush(QBrush(QColor(0, 0, 0, 180)));
+    background->setPen(QPen(Qt::white, 3));
+    background->setZValue(20);
+    scene.addItem(background);
+
+    // Текст
     QGraphicsTextItem* message = new QGraphicsTextItem(text);
     QFont font = message->font();
-    font.setPointSize(20);
+    font.setPointSize(36);
     font.setBold(true);
+    font.setFamily("Comic Sans MS");
     message->setFont(font);
     message->setDefaultTextColor(color);
-    message->setPos(width()/2 - 150, height()/2 - 50);
+    message->setPos(width()/2 - message->boundingRect().width()/2,
+                    height()/2 - message->boundingRect().height()/2);
+    message->setZValue(21);
     scene.addItem(message);
+
+    // Анимация появления
+    QPropertyAnimation* anim = new QPropertyAnimation(message, "scale");
+    anim->setDuration(300);
+    anim->setStartValue(0.5);
+    anim->setEndValue(1.0);
+    anim->setEasingCurve(QEasingCurve::OutBack);
+    anim->start(QAbstractAnimation::DeleteWhenStopped);
 }
 
 void GameWidget::stopGame()
@@ -387,5 +417,45 @@ void GameWidget::resizeEvent(QResizeEvent *event)
 
         rabbit->setPos(offsetX + rabbitPos.y() * cellSize + 5,
                        offsetY + rabbitPos.x() * cellSize + 5);
+    }
+}
+
+void GameWidget::pauseGame()
+{
+    if (!gameActive || paused) return;
+
+    paused = true;
+    timer->stop();
+    showMessage("⏸ ПАУЗА", QColor(100, 200, 255));
+}
+
+void GameWidget::resumeGame()
+{
+    if (!paused) return;
+
+    paused = false;
+    timer->start(1000);
+    clearMessage();
+}
+
+void GameWidget::restartLevel()
+{
+    stopGame();
+    startNewGame(currentLevel);
+}
+
+bool GameWidget::isPaused() const
+{
+    return paused;  // <--- ИЗМЕНЕНО
+}
+
+void GameWidget::clearMessage()
+{
+    QList<QGraphicsItem*> items = scene.items();
+    for (QGraphicsItem* item : items) {
+        if (item->zValue() >= 20) {
+            scene.removeItem(item);
+            delete item;
+        }
     }
 }

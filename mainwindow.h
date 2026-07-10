@@ -29,6 +29,8 @@ private slots:
     void onGameLost();
     void updateTimerDisplay(int seconds);
     void onGameWonWithTime(int time);
+    void onPauseButtonClicked();    // <--- ДОБАВЛЕНО
+    void onRestartButtonClicked();
 
 private:
     Ui::MainWindow *ui;

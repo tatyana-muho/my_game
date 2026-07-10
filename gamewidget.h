@@ -17,6 +17,10 @@ public:
 
     void startNewGame(int level);
     void stopGame();
+    void pauseGame();      // <--- ДОБАВЛЕНО
+    void resumeGame();     // <--- ДОБАВЛЕНО
+    void restartLevel();   // <--- ДОБАВЛЕНО
+    bool isPaused() const;
 
 signals:
     void gameWon();
@@ -35,6 +39,7 @@ private slots:
     void animateMove();
 
 private:
+    void clearMessage();
     Maze maze;
     QGraphicsScene scene;
 
@@ -47,6 +52,7 @@ private:
     int maxTime;
     bool gameActive;
     bool firstStart;
+    bool paused;
     int currentLevel;
     int cellSize;
     int offsetX;
