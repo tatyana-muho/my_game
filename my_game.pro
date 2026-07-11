@@ -1,5 +1,4 @@
 QT       += core gui widgets multimedia
-QT       += core gui widgets
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -23,11 +22,4 @@ HEADERS += \
 FORMS += \
     mainwindow.ui
 
-DISTFILES += \
-    images/rabbit.png \
-    images/wolf.png
-
-RESOURCES += \
-    resources.qrc
-
-CONFIG += resources_big
+RESOURCES += resources.qrc
